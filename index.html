@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wada Studio — Phối màu Sanzo Wada, CSS Color 4 Gamut Mapping &amp; Áp màu ảnh cục bộ</title>
+    <meta name="description" content="Công cụ tính toán và khớp phối màu Sanzo Wada (Haishoku Sokan) theo chuẩn CIEDE2000, OKLCH Hue-Arc và CSS Color 4 Cusp Gamut Mapping. Trích màu K-Means++ và áp phối màu lên ảnh 100% cục bộ trên trình duyệt.">
+    <meta name="robots" content="index, follow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <meta name="theme-color" content="#9e2a2b">
+    <link rel="canonical" href="https://wadastudio.example/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:site_name" content="Wada Studio">
+    <meta property="og:title" content="Wada Studio — Sanzo Wada Color Calculator &amp; CSS Color 4 Gamut Mapping">
+    <meta property="og:description" content="Khớp phối màu cổ điển Nhật Bản bằng CIEDE2000, nội suy OKLCH Hue-Arc và xử lý ảnh trực tiếp tại trình duyệt.">
+    <meta property="og:url" content="https://wadastudio.example/">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Wada Studio — Sanzo Wada Color Calculator">
+    <meta name="twitter:description" content="CSS Color 4 Adaptive Cusp Gamut Mapping • K-Means++ • Áp phối màu cục bộ an toàn.">
+
+    <link rel="stylesheet" href="./assets/app.css">
+    <script src="./assets/app.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="#trang-chu" aria-label="Wada Studio — Trang chủ">
+                <span class="brand-mark" aria-hidden="true">和</span>
+                <span class="brand-text">
+                    <span class="brand-title">Wada Studio</span>
+                    <span class="brand-sub">Haishoku Sokan &bull; Color 4</span>
+                </span>
+            </a>
+
+            <nav class="nav-desktop" aria-label="Điều hướng chính">
+                <a class="nav-link" href="#trang-chu">Trang chủ</a>
+                <a class="nav-link" href="#cong-cu">Khớp màu</a>
+                <a class="nav-link" href="#gamut">OKLCH &amp; Gamut</a>
+                <a class="nav-link" href="#ap-mau">Áp màu ảnh</a>
+                <a class="nav-link" href="#thu-vien">Thư viện</a>
+                <a class="nav-link" href="#kien-truc">Bảo mật</a>
+            </nav>
+
+            <div class="header-actions">
+                <div class="search-wrap" role="search">
+                    <span class="search-icon" aria-hidden="true">&#128269;</span>
+                    <label for="globalSearch" class="sr-only">Tìm kiếm phối màu Sanzo Wada</label>
+                    <input id="globalSearch" class="search-input" type="search" maxlength="64" placeholder="Tìm phối màu, No. 052..." autocomplete="off">
+                </div>
+                <a class="btn btn-primary btn-sm" href="#cong-cu">Bắt đầu phối màu</a>
+                <button id="menuToggleBtn" class="menu-toggle" type="button" aria-label="Mở menu điều hướng" aria-expanded="false" aria-controls="mobileNav">&#9776;</button>
+            </div>
+        </div>
+
+        <nav id="mobileNav" class="nav-mobile" aria-label="Điều hướng di động">
+            <a class="nav-link" href="#trang-chu">Trang chủ</a>
+            <a class="nav-link" href="#cong-cu">Khớp màu</a>
+            <a class="nav-link" href="#gamut">OKLCH &amp; Gamut</a>
+            <a class="nav-link" href="#ap-mau">Áp màu ảnh</a>
+            <a class="nav-link" href="#thu-vien">Thư viện phối màu</a>
+            <a class="nav-link" href="#kien-truc">Kiến trúc &amp; Bảo mật</a>
+            <input id="mobileSearch" class="input" type="search" maxlength="64" placeholder="Tìm tên màu, mã No., tag..." autocomplete="off">
+        </nav>
+    </header>
+
+    <div class="container">
+        <div id="errorBanner" class="error-banner" role="alert" aria-live="assertive">
+            <div>
+                <strong id="errorBannerTitle">Đã xảy ra lỗi thao tác</strong>:
+                <span id="errorBannerMsg">Không thể xử lý yêu cầu.</span>
+                <span id="errorBannerRef" class="error-ref">ERR-0000</span>
+            </div>
+            <button id="dismissErrorBtn" class="btn btn-outline btn-sm" type="button">Đóng</button>
+        </div>
+    </div>
+
+    <section id="trang-chu" class="hero">
+        <div class="container">
+            <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="#trang-chu">Trang chủ</a>
+                <span aria-hidden="true">/</span>
+                <a href="#thu-vien">Công cụ thiết kế</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Sanzo Wada Calculator</span>
+            </nav>
+
+            <div class="hero-grid">
+                <div>
+                    <div class="eyebrow">Xử lý cục bộ &bull; Chuẩn CSS Color 4 &bull; Zero Upload</div>
+                    <h1>Hệ thống phối màu Sanzo Wada chuẩn khoa học &amp; an toàn xử lý ảnh cục bộ</h1>
+                    <p class="hero-lead">
+                        Khớp màu theo <strong>CIEDE2000 (&Delta;E00)</strong>, nội suy dải sắc <strong>OKLCH Hue-Arc</strong> với ánh xạ <strong>Adaptive Cusp Gamut Mapping</strong>, trích màu bằng <strong>K-Means++</strong> và áp màu lên ảnh hoàn toàn trên trình duyệt — dữ liệu ảnh không rời khỏi thiết bị của bạn.
+                    </p>
+                    <div class="hero-cta-row">
+                        <a class="btn btn-primary" href="#cong-cu">Tính toán &amp; khớp màu ngay</a>
+                        <a class="btn btn-outline" href="#ap-mau">Thử áp màu lên ảnh</a>
+                    </div>
+                    <div class="trust-strip" aria-label="Chỉ số tin cậy">
+                        <div class="trust-item">
+                            <div class="trust-value">100% Local</div>
+                            <div class="trust-label">Không gửi ảnh về server</div>
+                        </div>
+                        <div class="trust-item">
+                            <div class="trust-value">&Delta;E00 + OKLCH</div>
+                            <div class="trust-label">Thuật toán chuẩn CIE/CSS4</div>
+                        </div>
+                        <div class="trust-item">
+                            <div class="trust-value">Magic Bytes</div>
+                            <div class="trust-label">Chặn tệp giả mạo &amp; SVG</div>
+                        </div>
+                        <div class="trust-item">
+                            <div class="trust-value">Strict CSP</div>
+                            <div class="trust-label">Zero inline JS/CSS</div>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="persona-card" aria-label="Luồng sử dụng theo vai trò">
+                    <h2 class="persona-title">Chọn nhanh theo nhu cầu</h2>
+                    <div class="persona-list">
+                        <a class="persona-item" href="#cong-cu">
+                            <strong>Nhà thiết kế / Art Director</strong>
+                            <span>Nhập mã HEX thương hiệu, tìm tổ hợp Haishoku Sokan &amp; kiểm tra độ tương phản WCAG.</span>
+                        </a>
+                        <a class="persona-item" href="#ap-mau">
+                            <strong>Nhiếp ảnh gia / Colorist</strong>
+                            <span>Tải ảnh cục bộ (PNG/JPG/WebP/GIF), trích bảng màu K-Means++ và xuất ảnh LUT Wada.</span>
+                        </a>
+                        <a class="persona-item" href="#kien-truc">
+                            <strong>Kỹ sư Web / SecOps</strong>
+                            <span>Đối chiếu ma trận 7 bước bảo mật từ IA/SEO, CSP nghiêm ngặt đến kiểm duyệt upload.</span>
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </section>
+
+    <main id="main-content">
+        <div class="container">
+            <div class="workspace-grid">
+                <div class="stack">
+                    <section id="cong-cu" class="card card-accent-top" aria-labelledby="calcHeading">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="calcHeading" class="card-title card-title-accent">Tính toán &amp; Khớp màu</h2>
+                                <p class="card-subtitle">Nhập mã HEX hợp lệ 6 ký tự</p>
+                            </div>
+                        </div>
+
+                        <div class="stack stack-sm">
+                            <div class="field">
+                                <label class="field-label" for="baseColorHex">Màu gốc (HEX)</label>
+                                <div class="color-row">
+                                    <input type="color" id="baseColorPicker" class="color-picker" value="#b55b41" aria-label="Chọn màu gốc bằng bộ chọn màu">
+                                    <div class="hex-wrap">
+                                        <span class="hex-prefix" aria-hidden="true">#</span>
+                                        <input type="text" id="baseColorHex" class="input hex-input" value="B55B41" maxlength="6" pattern="[0-9A-Fa-f]{6}" inputmode="text" autocomplete="off">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label class="field-label" for="calcMethod">Phương pháp khớp &amp; hòa sắc</label>
+                                <select id="calcMethod" class="select">
+                                    <option value="de2000">CIEDE2000 (&Delta;E00) — Chính xác cảm nhận</option>
+                                    <option value="oklab">Oklab Euclidean — Khoảng cách đều</option>
+                                    <option value="harmony_contrast">Tương phản (OKLCH Hue đối lập)</option>
+                                    <option value="harmony_earth">Đất &amp; Mộc bản Shōwa</option>
+                                </select>
+                            </div>
+
+                            <div class="grid-2">
+                                <button id="btnCalculate" class="btn btn-primary" type="button">Khớp phối màu</button>
+                                <button id="btnResetView" class="btn btn-outline" type="button">Xem tất cả</button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card" aria-labelledby="gamutCtrlHeading">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="gamutCtrlHeading" class="card-title">OKLCH Ramp &amp; CSS Color 4 Gamut</h2>
+                                <p class="card-subtitle">Điều khiển nội suy và giới hạn dải màu sRGB</p>
+                            </div>
+                        </div>
+
+                        <div class="stack stack-sm">
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label class="field-label" for="rampSteps">Số bước</label>
+                                    <select id="rampSteps" class="select">
+                                        <option value="5">5 bước</option>
+                                        <option value="7" selected>7 bước</option>
+                                        <option value="9">9 bước</option>
+                                        <option value="12">12 bước</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="gamutMode">Gamut Mapping</label>
+                                    <select id="gamutMode" class="select">
+                                        <option value="css4_cusp" selected>CSS Color 4 Adaptive Cusp</option>
+                                        <option value="showa_cusp">Cusp + Shōwa Chroma Cap</option>
+                                        <option value="chroma_only">Binary Search (Giữ L, h)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="field">
+                                    <label class="field-label" for="rampMode">Chế độ nội suy</label>
+                                    <select id="rampMode" class="select">
+                                        <option value="oklch_hue_arc" selected>OKLCH Hue-Arc</option>
+                                        <option value="oklab_linear">Oklab Linear</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label class="field-label" for="hueDirection">Hướng Hue</label>
+                                    <select id="hueDirection" class="select">
+                                        <option value="shortest" selected>Ngắn nhất</option>
+                                        <option value="cw">Thuận (CW)</option>
+                                        <option value="ccw">Ngược (CCW)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="readout-row">
+                                <span id="cuspReadout">Cusp: —</span>
+                                <span id="clippedReadout">Mapped: 0</span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card" aria-labelledby="uploadHeading">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="uploadHeading" class="card-title">Ảnh đính kèm (K-Means++)</h2>
+                                <p class="card-subtitle">Xác thực MIME + Magic Bytes cục bộ, chặn SVG</p>
+                            </div>
+                        </div>
+
+                        <div class="stack stack-sm">
+                            <div id="dropzone" class="dropzone">
+                                <input type="file" id="imageInput" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Chọn tệp ảnh PNG, JPEG, WebP hoặc GIF tối đa 10MB">
+                                <p class="dropzone-title">Kéo thả hoặc chọn ảnh để trích màu</p>
+                                <p class="dropzone-note">PNG, JPG, WebP, GIF &bull; Tối đa 10 MB &bull; Tối đa 36 MP</p>
+                            </div>
+
+                            <div id="fileMeta" class="file-meta" aria-live="polite"></div>
+
+                            <div>
+                                <div class="field-label extracted-label">Màu chủ đạo trích xuất (nhấn để khớp)</div>
+                                <div id="extractedColors" class="extracted-swatches"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="stack">
+                    <section id="gamut" class="card" aria-labelledby="previewHeading">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="previewHeading" class="card-title">Live Preview &amp; Ramp</h2>
+                                <p class="card-subtitle">Đang xem: <strong id="previewPaletteName" class="text-accent"></strong></p>
+                            </div>
+                            <button id="btnCopyRamp" class="btn btn-dark btn-sm" type="button">Copy Ramp HEX</button>
+                        </div>
+
+                        <div class="preview-grid">
+                            <div class="preview-poster" id="prevPoster">
+                                <span class="poster-tag" id="prevPosterTag">CSS COLOR 4 CUSP</span>
+                                <div class="poster-headline">HAISHOKU SOKAN</div>
+                                <div class="poster-foot">
+                                    <span id="prevPosterNo"></span>
+                                    <span id="prevPosterContrast"></span>
+                                </div>
+                            </div>
+
+                            <div class="preview-ui">
+                                <span class="ui-badge" id="prevUITag">Wada Studio</span>
+                                <p class="ui-desc">Ánh xạ cusp động giúp dải màu mượt, giữ độ tươi tự nhiên ở vùng sáng và vùng tối.</p>
+                                <div class="contrast-pill" id="prevContrastBadge">Tương phản: —</div>
+                                <button class="btn btn-sm btn-block" id="prevUIButton" type="button">Áp dụng bảng màu</button>
+                            </div>
+
+                            <div class="preview-swatches" id="prevSwatchList" aria-label="Danh sách mã màu trong tổ hợp"></div>
+                        </div>
+
+                        <div class="ramp-section">
+                            <div id="rampBar" class="ramp-bar" aria-label="Dải màu chuyển tiếp OKLCH"></div>
+                            <div id="rampMeta" class="ramp-meta"></div>
+                        </div>
+                    </section>
+
+                    <section id="ap-mau" class="card" aria-labelledby="gradeHeading">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="gradeHeading" class="card-title">Áp phối màu lên ảnh đính kèm</h2>
+                                <p class="card-subtitle">Xử lý hoàn toàn trên HTML5 Canvas — tên tệp xuất được làm sạch an toàn</p>
+                            </div>
+                            <div class="btn-group">
+                                <button id="btnApplyGrade" class="btn btn-primary btn-sm" type="button" disabled>Áp phối màu</button>
+                                <button id="btnDownloadImg" class="btn btn-dark btn-sm" type="button" disabled>Tải PNG</button>
+                            </div>
+                        </div>
+
+                        <div class="grid-3 grade-controls">
+                            <div class="field">
+                                <label class="field-label" for="gradeMode">Chế độ áp màu</label>
+                                <select id="gradeMode" class="select">
+                                    <option value="ramp_lut" selected>Ramp Luminance LUT (Mượt)</option>
+                                    <option value="palette_quant">Palette Quantize (Mộc bản)</option>
+                                    <option value="washi_tint">Washi Tint (Phủ sắc nhẹ)</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="gradeStrength">Cường độ: <span id="strengthVal">80%</span></label>
+                                <input type="range" id="gradeStrength" class="range-input" min="0" max="100" value="80">
+                            </div>
+                            <div class="field">
+                                <label class="field-label" for="splitSlider">So sánh Trước / Sau: <span id="splitVal">100%</span></label>
+                                <input type="range" id="splitSlider" class="range-input" min="0" max="100" value="100">
+                            </div>
+                        </div>
+
+                        <div class="canvas-stage">
+                            <p id="gradeEmptyHint" class="card-subtitle">Chưa có ảnh đính kèm. Hãy tải ảnh ở khung bên trái để bắt đầu.</p>
+                            <canvas id="gradeCanvas" class="hidden" aria-label="Bản xem trước ảnh đã áp phối màu Sanzo Wada"></canvas>
+                        </div>
+                    </section>
+
+                    <section id="thu-vien" aria-labelledby="resultsTitle">
+                        <div class="card-header section-header-line">
+                            <div>
+                                <h2 id="resultsTitle" class="card-title">Danh sách phối màu Sanzo Wada</h2>
+                                <p class="card-subtitle">Lọc theo sắc thái hoặc tìm kiếm từ thanh điều hướng</p>
+                            </div>
+                            <span id="resultsCount" class="contrast-pill">0 tổ hợp</span>
+                        </div>
+
+                        <div id="tagFilterBar" class="filter-chips" role="group" aria-label="Lọc phối màu theo thẻ"></div>
+                        <div id="palettesGrid" class="palettes-grid"></div>
+                    </section>
+                </div>
+            </div>
+
+            <section id="kien-truc" class="security-section" aria-labelledby="securityHeading">
+                <h2 id="securityHeading" class="section-heading">Khung kiến trúc &amp; kiểm soát bảo mật 7 bước</h2>
+                <p class="section-lead">Tách biệt hoàn toàn HTML/CSS/JS để áp dụng <code>Content-Security-Policy</code> nghiêm ngặt qua tệp <code>_headers</code> (không <code>unsafe-inline</code>, không <code>unsafe-eval</code>).</p>
+
+                <div class="matrix-wrap">
+                    <table class="security-table">
+                        <thead>
+                            <tr>
+                                <th>Hạng mục</th>
+                                <th>Phụ trách</th>
+                                <th>Phạm vi triển khai</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>1. IA &amp; Khung SEO</strong></td>
+                                <td>Product + UX/SEO</td>
+                                <td><code>index.html</code> (1 <code>&lt;h1&gt;</code>, breadcrumb, canonical, OG), <code>robots.txt</code>, <code>sitemap.xml</code>.</td>
+                                <td><span class="status-badge status-fe">Sẵn sàng</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>2. Edge, CDN &amp; WAF</strong></td>
+                                <td>Infra / SecOps</td>
+                                <td><code>_headers</code> chứa HSTS preload, CSP nghiêm ngặt, X-Frame-Options, Permissions-Policy. Bật WAF/TLS 1.3 trên Cloudflare/Netlify.</td>
+                                <td><span class="status-badge status-infra">Cấu hình Edge</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>3. DB, Storage &amp; Secrets</strong></td>
+                                <td>Backend + DBA/DevOps</td>
+                                <td>Repo tĩnh không chứa secret/API key. Mọi dữ liệu ảnh xử lý 100% RAM cục bộ.</td>
+                                <td><span class="status-badge status-fe">Không lưu trữ</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>4. API &amp; AuthN/AuthZ</strong></td>
+                                <td>Backend</td>
+                                <td>Không dùng <code>localStorage</code>. Nếu mở rộng backend: Argon2id, MFA, cookie <code>HttpOnly/Secure/SameSite</code>, rate limit.</td>
+                                <td><span class="status-badge status-infra">Khi có Backend</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>5. Chống lỗ hổng cốt lõi</strong></td>
+                                <td>Fullstack</td>
+                                <td>Không <code>innerHTML</code>, không inline <code>on*</code>; xác thực HEX + MIME + <strong>magic bytes</strong>, chặn SVG XSS, giới hạn 10 MB/36 MP.</td>
+                                <td><span class="status-badge status-fe">Sẵn sàng</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>6. Kiểm soát hiển thị lỗi</strong></td>
+                                <td>Frontend</td>
+                                <td>Tắt stack trace cho người dùng cuối; banner lỗi thân thiện kèm mã tham chiếu <code>ERR-*</code>.</td>
+                                <td><span class="status-badge status-fe">Sẵn sàng</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>7. Kiểm thử &amp; Go-Live</strong></td>
+                                <td>QA + SecOps + Tech Lead</td>
+                                <td>Bật Branch Protection, Secret Scanning, Dependabot trên GitHub trước khi release production.</td>
+                                <td><span class="status-badge status-infra">Gate GitHub</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div class="brand footer-brand">
+                        <span class="brand-mark" aria-hidden="true">和</span>
+                        <span class="brand-text">
+                            <span class="brand-title footer-brand-title">Wada Studio</span>
+                            <span class="brand-sub footer-brand-sub">Sanzo Wada &bull; CSS Color 4</span>
+                        </span>
+                    </div>
+                    <p class="footer-desc">
+                        Công cụ phối màu chuẩn mực và an toàn quyền riêng tư. Toàn bộ quá trình trích màu và áp màu lên ảnh diễn ra trực tiếp trong trình duyệt.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Điều hướng</h3>
+                    <ul class="footer-links">
+                        <li><a href="#cong-cu">Công cụ khớp màu</a></li>
+                        <li><a href="#gamut">OKLCH &amp; Gamut Mapping</a></li>
+                        <li><a href="#ap-mau">Áp màu lên ảnh</a></li>
+                        <li><a href="#thu-vien">Thư viện Sanzo Wada</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Pháp lý &amp; Bảo mật</h3>
+                    <ul class="footer-links">
+                        <li><button type="button" class="footer-link-btn" data-modal="privacy">Chính sách bảo mật</button></li>
+                        <li><button type="button" class="footer-link-btn" data-modal="terms">Điều khoản sử dụng</button></li>
+                        <li><button type="button" class="footer-link-btn" data-modal="security">Chính sách xử lý tệp ảnh</button></li>
+                        <li><a href="./sitemap.xml">Sitemap XML</a> &bull; <a href="./robots.txt">robots.txt</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Hỗ trợ &amp; Báo cáo lỗ hổng</h3>
+                    <ul class="footer-links">
+                        <li><a href="mailto:support@wadastudio.example">support@wadastudio.example</a></li>
+                        <li><a href="mailto:security@wadastudio.example">security@wadastudio.example</a></li>
+                        <li>Phiên bản build: <code>v2.0.0-strict</code></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 Wada Studio. Bảo lưu mọi quyền.</span>
+                <span>Zero inline code &bull; Strict CSP ready &bull; Magic-byte validation</span>
+            </div>
+        </div>
+    </footer>
+
+    <dialog id="policyDialog" class="modal" aria-labelledby="policyModalTitle">
+        <div class="modal-head">
+            <h2 id="policyModalTitle">Thông tin</h2>
+            <button id="closePolicyBtn" class="btn btn-outline btn-sm" type="button" aria-label="Đóng hộp thoại">Đóng</button>
+        </div>
+        <div id="policyModalBody" class="modal-body"></div>
+        <div class="modal-foot">
+            <button id="confirmPolicyBtn" class="btn btn-dark btn-sm" type="button">Đã hiểu</button>
+        </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <span id="toastMsg">Đã copy!</span>
+    </div>
+</body>
+</html>
